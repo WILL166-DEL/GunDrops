@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "gundrops-test",
+	"version": "1.0.0",
+	"name": "GunDrops tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["dev.gundrops.test.GunDropsGameTest"]
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "gundrops",
+	"version": "${version}",
+	"name": "GunDrops",
+	"description": "Every block, mob, chest, fishing and bartering drop becomes a gun from Vic's Point Blank.",
+	"authors": ["You"],
+	"license": "MIT",
+	"icon": "assets/gundrops/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dev.gundrops.GunDrops"]
+	},
+	"mixins": ["gundrops.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"pointblank": "*"
+	}
+}

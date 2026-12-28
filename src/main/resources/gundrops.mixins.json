@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "dev.gundrops.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["LootContextAccessor"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
