@@ -13,7 +13,8 @@ A new build starts after every change. To start one by hand: **Actions > build >
 - **Test in Minecraft**: starts a real server and rolls real loot, once without Point Blank and once with it.
 
 ## Install
-Put these in your `mods` folder: GunDrops, Fabric API, Vic's Point Blank 2.2.0 and GeckoLib, all for Fabric 26.1.2.
+Put these in your `mods` folder: GunDrops, Fabric API, Vic's Point Blank 2.2.0 and GeckoLib 5.5.2 or newer
+(5.5.1 is too old for Point Blank), all for Fabric 26.1.2.
 Needs Fabric Loader 0.20.1 or newer.
 
 ## Build on your own PC
