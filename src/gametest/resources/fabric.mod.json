@@ -5,6 +5,6 @@
 	"name": "GunDrops tests",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-gametest": ["dev.gundrops.test.GunDropsGameTest"]
+		"fabric-gametest": ["dev.gundrops.test.GunDropsGameTest", "dev.gundrops.test.DeathmatchGameTest"]
 	}
 }

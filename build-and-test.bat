@@ -14,7 +14,7 @@ call gradlew.bat assemble > build-log.txt 2>&1
 if errorlevel 1 goto failed
 
 echo.
-echo Build OK: build\libs\gundrops-2.3.0.jar
+echo Build OK: build\libs\gundrops-2.4.0.jar
 echo Starting a test copy of Minecraft with GunDrops and Point Blank...
 call gradlew.bat runClient -Ppoint_blank=true > run-log.txt 2>&1
 echo The game has closed. Its log is in run-log.txt

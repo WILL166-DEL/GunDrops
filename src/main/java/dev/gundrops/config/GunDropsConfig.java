@@ -19,7 +19,7 @@ import dev.gundrops.GunDrops;
 
 /** Plain-JSON config, stored at {@code config/gundrops.json}. Reload in game with {@code /gundrops reload}. */
 public final class GunDropsConfig {
-	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().serializeNulls().disableHtmlEscaping().create();
 
 	private static final Map<String, Integer> DEFAULT_AMMO_TIERS = Map.ofEntries(
 			Map.entry("ammo9mm", 1), Map.entry("ammo45acp", 1), Map.entry("ammo40sw", 1),
@@ -103,6 +103,34 @@ public final class GunDropsConfig {
 		public int barteringTier = 3;
 	}
 
+	/** A fixed place for the arena. Set it in game with /gundrops deathmatch setarena. */
+	public static final class Arena {
+		public String dimension = "minecraft:overworld";
+		public int x;
+		public int z;
+	}
+
+	public static final class Deathmatch {
+		public boolean enabled = true;
+		/** Minutes of play before each match. The timer pauses while nobody is online. */
+		public double minutesUntilStart = 30;
+		/** The match waits until at least this many players are online. */
+		public int minPlayers = 2;
+		/** Seconds after teleporting in which nobody can be hurt, so slower devices can load the arena. */
+		public int graceSeconds = 20;
+		/** Width of the arena in blocks when the fight starts, and when the border stops shrinking. */
+		public int arenaSize = 200;
+		public int finalSize = 5;
+		/** How long the border takes to close in. */
+		public double shrinkMinutes = 8;
+		/** Seconds after the border stops before the match is called a draw. */
+		public int overtimeSeconds = 120;
+		/** When false, players keep their items after losing. When true, they drop everything in the arena. */
+		public boolean dropItemsWhenEliminated = false;
+		/** Leave as null to pick a new area on land for every match, 2000 to 5000 blocks from spawn. */
+		public Arena arena = null;
+	}
+
 	public static final class Performance {
 		/** Most guns created per game tick from blocks and mobs together. Stops TNT flooding the world. */
 		public int maxGunsPerTick = 16;
@@ -154,6 +182,7 @@ public final class GunDropsConfig {
 
 	public Progression progression = new Progression();
 	public Performance performance = new Performance();
+	public Deathmatch deathmatch = new Deathmatch();
 
 	// ---- loading ----
 
@@ -183,14 +212,26 @@ public final class GunDropsConfig {
 			}
 
 			// Write back, so settings added by newer versions show up in the file.
-			try (Writer writer = Files.newBufferedWriter(path)) {
-				GSON.toJson(instance, writer);
-			}
-
+			write(path);
 			return true;
 		} catch (IOException | JsonParseException e) {
 			GunDrops.LOGGER.error("Could not read {}. Keeping the previous settings and leaving the file alone.", path, e);
 			return false;
+		}
+	}
+
+	/** Saves settings changed by a command. */
+	public static void save() {
+		try {
+			write(path());
+		} catch (IOException e) {
+			GunDrops.LOGGER.error("Could not save gundrops.json", e);
+		}
+	}
+
+	private static void write(Path path) throws IOException {
+		try (Writer writer = Files.newBufferedWriter(path)) {
+			GSON.toJson(instance, writer);
 		}
 	}
 
@@ -222,6 +263,14 @@ public final class GunDropsConfig {
 		if (ammo == null) ammo = defaults.ammo;
 		if (progression == null) progression = defaults.progression;
 		if (performance == null) performance = defaults.performance;
+		if (deathmatch == null) deathmatch = defaults.deathmatch;
+		deathmatch.minutesUntilStart = Math.clamp(deathmatch.minutesUntilStart, 0.1, 10_000);
+		deathmatch.minPlayers = Math.max(1, deathmatch.minPlayers);
+		deathmatch.graceSeconds = Math.clamp(deathmatch.graceSeconds, 1, 600);
+		deathmatch.arenaSize = Math.clamp(deathmatch.arenaSize, 20, 2000);
+		deathmatch.finalSize = Math.clamp(deathmatch.finalSize, 1, deathmatch.arenaSize);
+		deathmatch.shrinkMinutes = Math.clamp(deathmatch.shrinkMinutes, 0.1, 600);
+		deathmatch.overtimeSeconds = Math.clamp(deathmatch.overtimeSeconds, 0, 3600);
 		if (progressionItems == null) progressionItems = defaults.progressionItems;
 		if (excludedBlocks == null) excludedBlocks = defaults.excludedBlocks;
 		if (excludedMobs == null) excludedMobs = defaults.excludedMobs;

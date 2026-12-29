@@ -21,6 +21,14 @@ Needs Fabric Loader 0.20.1 or newer.
 Install a Java 25 JDK, then run `gradlew.bat assemble`. The jar appears in `build/libs`.
 `build-and-test.bat` also opens a test copy of the game with Point Blank loaded.
 
+## Deathmatch
+After 30 minutes of play, everyone online is teleported into an arena closed off by the world border. The border shrinks
+to the center, everyone has one life, and the last one alive wins. Then everyone returns to where they were and the timer
+starts again. Change it under `deathmatch` in `config/gundrops.json`.
+
 ## Commands (cheats on)
+- `/gundrops deathmatch time` shows the time left
+- `/gundrops deathmatch start` starts one now, `stop` ends it, `in <seconds>` changes the timer
+- `/gundrops deathmatch setarena` puts the arena where you stand, `cleararena` goes back to random places
 - `/gundrops kit` gives five random guns, one per tier, with ammo
 - `/gundrops reload` re-reads `config/gundrops.json`
