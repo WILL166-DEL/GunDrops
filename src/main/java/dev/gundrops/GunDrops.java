@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import dev.gundrops.command.GunDropsCommand;
 import dev.gundrops.config.GunDropsConfig;
+import dev.gundrops.deathmatch.Deathmatch;
 import dev.gundrops.loot.GunPool;
 import dev.gundrops.loot.LootReplacer;
 
@@ -28,6 +29,7 @@ public final class GunDrops implements ModInitializer {
 			LootReplacer.reloadFilters();
 		});
 
+		Deathmatch.register();
 		GunDropsCommand.register();
 	}
 }
