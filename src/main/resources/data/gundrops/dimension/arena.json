@@ -1,0 +1,13 @@
+{
+	"type": "gundrops:arena",
+	"generator": {
+		"type": "minecraft:flat",
+		"settings": {
+			"biome": "gundrops:arena",
+			"features": false,
+			"lakes": false,
+			"layers": [],
+			"structure_overrides": []
+		}
+	}
+}

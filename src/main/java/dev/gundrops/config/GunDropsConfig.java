@@ -103,7 +103,7 @@ public final class GunDropsConfig {
 		public int barteringTier = 3;
 	}
 
-	/** A fixed place for the arena. Set it in game with /gundrops deathmatch setarena. */
+	/** A fixed place for matches. Set it in game with /gundrops deathmatch setarena. */
 	public static final class Arena {
 		public String dimension = "minecraft:overworld";
 		public int x;
@@ -118,8 +118,13 @@ public final class GunDropsConfig {
 		public int minPlayers = 2;
 		/** Seconds after teleporting in which nobody can be hurt, so slower devices can load the arena. */
 		public int graceSeconds = 20;
-		/** Width of the arena in blocks when the fight starts, and when the border stops shrinking. */
+		/** Fight in the purpose-built arena. When false, matches take place on normal land in the Overworld. */
+		public boolean customArena = true;
+		/** Players cannot break or place blocks in the custom arena. Chests still open. */
+		public boolean protectArena = true;
+		/** Width on normal land when the fight starts. The custom arena is always 200 wide. */
 		public int arenaSize = 200;
+		/** Width when the border stops shrinking. */
 		public int finalSize = 5;
 		/** How long the border takes to close in. */
 		public double shrinkMinutes = 8;
@@ -127,7 +132,10 @@ public final class GunDropsConfig {
 		public int overtimeSeconds = 120;
 		/** When false, players keep their items after losing. When true, they drop everything in the arena. */
 		public boolean dropItemsWhenEliminated = false;
-		/** Leave as null to pick a new area on land for every match, 2000 to 5000 blocks from spawn. */
+		/**
+		 * A fixed place to use instead of the custom arena. With this null and customArena false, every match picks a
+		 * new area on land, 2000 to 5000 blocks from spawn.
+		 */
 		public Arena arena = null;
 	}
 

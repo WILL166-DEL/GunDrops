@@ -28,11 +28,12 @@ repositories {
 }
 
 // Adds the runGameTest task, which starts a real Minecraft server and runs src/gametest.
+// runClientGameTest opens the real game and takes the arena screenshots.
 fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = "gundrops-test"
-		enableClientGameTests = false
+		enableClientGameTests = true
 	}
 }
 

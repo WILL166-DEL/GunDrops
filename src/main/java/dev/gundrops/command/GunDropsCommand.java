@@ -74,7 +74,7 @@ public final class GunDropsCommand {
 	}
 
 	private static int start(CommandContext<CommandSourceStack> context) {
-		if (Deathmatch.start(context.getSource().getServer())) return reply(context, "Deathmatch started.");
+		if (Deathmatch.start(context.getSource().getServer())) return reply(context, "The deathmatch starts as soon as the arena is ready.");
 
 		context.getSource().sendFailure(Component.literal("A deathmatch is already running, or nobody is online."));
 		return 0;
@@ -110,13 +110,14 @@ public final class GunDropsCommand {
 		arena.z = player.getBlockZ();
 		GunDropsConfig.get().deathmatch.arena = arena;
 		GunDropsConfig.save();
-		return reply(context, "The arena center is now " + arena.x + ", " + arena.z + ".");
+		return reply(context, "Deathmatches now take place here, around " + arena.x + ", " + arena.z + ". Use cleararena to go back.");
 	}
 
 	private static int clearArena(CommandContext<CommandSourceStack> context) {
 		GunDropsConfig.get().deathmatch.arena = null;
 		GunDropsConfig.save();
-		return reply(context, "Every deathmatch now picks its own arena.");
+		return reply(context, GunDropsConfig.get().deathmatch.customArena
+				? "Deathmatches are back in the custom arena." : "Every deathmatch now picks its own area on land.");
 	}
 
 	private static int reply(CommandContext<CommandSourceStack> context, String message) {

@@ -13,6 +13,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 import dev.gundrops.GunDrops;
 import dev.gundrops.config.GunDropsConfig;
+import dev.gundrops.deathmatch.arena.ArenaBlueprint;
+import dev.gundrops.deathmatch.arena.ArenaBuilder;
 
 /** Picks the arena and safe places to stand in it. */
 final class ArenaFinder {
@@ -20,17 +22,26 @@ final class ArenaFinder {
 	private static final int MAX_DISTANCE = 5000;
 	private static final int PLATFORM_Y = 100;
 
-	record Arena(ServerLevel level, double x, double z) {
+	/** {@code custom} is true for the purpose-built arena, false for an area of normal terrain. */
+	record Arena(ServerLevel level, double x, double z, int size, boolean custom) {
 	}
 
 	private ArenaFinder() {
 	}
 
+	static boolean usesCustomArena(MinecraftServer server, GunDropsConfig.Deathmatch settings) {
+		return settings.customArena && settings.arena == null && ArenaBuilder.level(server) != null;
+	}
+
 	static Arena find(MinecraftServer server, GunDropsConfig.Deathmatch settings) {
+		if (usesCustomArena(server, settings)) {
+			return new Arena(ArenaBuilder.level(server), 0.5, 0.5, ArenaBlueprint.BORDER_SIZE, true);
+		}
+
 		if (settings.arena != null) {
 			ServerLevel level = levelById(server, settings.arena.dimension);
 
-			if (level != null) return new Arena(level, settings.arena.x + 0.5, settings.arena.z + 0.5);
+			if (level != null) return new Arena(level, settings.arena.x + 0.5, settings.arena.z + 0.5, settings.arenaSize, false);
 
 			GunDrops.LOGGER.warn("Unknown arena dimension '{}', picking an arena automatically", settings.arena.dimension);
 		}
@@ -51,7 +62,7 @@ final class ArenaFinder {
 			if (isLand(level, x, z, settings.arenaSize / 2.0)) break;
 		}
 
-		return new Arena(level, x, z);
+		return new Arena(level, x, z, settings.arenaSize, false);
 	}
 
 	private static boolean isLand(ServerLevel level, double centerX, double centerZ, double radius) {
@@ -66,6 +77,13 @@ final class ArenaFinder {
 		}
 
 		return true;
+	}
+
+	/** One of the spawn pads of the custom arena. */
+	static BlockPos spawnPad(int pad) {
+		double angle = ArenaBlueprint.spawnAngle(pad);
+		return new BlockPos((int) Math.round(Math.cos(angle) * ArenaBlueprint.SPAWN_RADIUS), ArenaBuilder.FLOOR_Y + 1,
+				(int) Math.round(Math.sin(angle) * ArenaBlueprint.SPAWN_RADIUS));
 	}
 
 	/** A spot on the ground, on a ring around the center. Avoids water and lava where it can. */
