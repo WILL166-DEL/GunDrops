@@ -14,7 +14,10 @@ import dev.gundrops.GunDrops;
 import dev.gundrops.config.GunDropsConfig;
 import dev.gundrops.deathmatch.Deathmatch;
 
-/** Plays a whole short match with two simulated players, started by the timer. */
+/**
+ * Plays a whole short match with two simulated players, started by the timer. The test server has no extra dimensions,
+ * so this covers matches on normal land. {@link ArenaClientTest} covers the custom arena.
+ */
 public final class DeathmatchGameTest {
 	private ServerPlayer loser;
 	private ServerPlayer winner;
@@ -43,8 +46,8 @@ public final class DeathmatchGameTest {
 			winnerHome = winner.position();
 			Deathmatch.setSecondsLeft(2);
 		}).thenExecuteAfter(20, () -> check(helper, !Deathmatch.isRunning(), "Started before the timer ran out")
-		).thenExecuteAfter(30, () -> {
-			check(helper, Deathmatch.isRunning(), "The timer did not start the match");
+		).thenWaitUntil(() -> check(helper, Deathmatch.isRunning(), "The timer did not start the match")
+		).thenExecuteAfter(5, () -> {
 			check(helper, border.getSize() == 100, "Arena is " + border.getSize() + " wide, expected 100");
 
 			for (ServerPlayer player : new ServerPlayer[] {loser, winner}) {

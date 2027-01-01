@@ -4,9 +4,12 @@ A Fabric mod for **Minecraft 26.1.2**. Every block, mob, chest, fishing and pigl
 Vic's Point Blank, with Creative Ammo. After 30 minutes of play, everyone is teleported into a deathmatch arena with a
 shrinking border.
 
+![The deathmatch arena](docs/overview.jpg)
+
 - [Mods you need](#mods-you-need)
 - [Install](#install)
 - [Test it in 10 minutes](#test-it-in-10-minutes)
+- [The arena](#the-arena)
 - [Commands](#commands)
 - [Settings](#settings)
 - [Something isn't working](#something-isnt-working)
@@ -47,7 +50,7 @@ Create a new world in **Survival** with **Allow Commands: On**. Blocks drop noth
 | 5 | Kill a zombie or a cow | A gun and ammo drop |
 | 6 | Run `/loot give @s loot minecraft:chests/simple_dungeon` | You get 2 to 4 guns with ammo, the same as opening a dungeon chest |
 | 7 | Light some TNT | A limited number of guns drop, and the game does not freeze |
-| 8 | Run `/gundrops deathmatch start` | You are teleported into the arena, and the border starts closing after 20 seconds |
+| 8 | Run `/gundrops deathmatch start` | After a few seconds of preparing, you are on a spawn pad in the arena, and the border starts closing after 20 seconds |
 | 9 | Run `/gundrops deathmatch stop` | You are back where you were, in the same game mode |
 
 **Test the deathmatch properly with a friend.** Run `/gundrops deathmatch in 60` with two players online and check that:
@@ -56,6 +59,25 @@ Create a new world in **Survival** with **Allow Commands: On**. Blocks drop noth
 - nobody can be hurt for the first 20 seconds
 - the player who dies becomes a spectator, and the other one wins
 - both players are sent back to where they were
+
+## The arena
+
+The deathmatch takes place in a floating colosseum in its own dimension, built from about 372,000 blocks.
+
+| | |
+|---|---|
+| ![Volcano](docs/inferno.jpg) **Inferno:** a smoking volcano with a lava crater | ![Ice](docs/frost.jpg) **Frost:** giant ice spires |
+| ![Temple](docs/jungle.jpg) **Jungle:** a ruined temple under a huge tree | ![Portal](docs/void.jpg) **Void:** a broken portal, crystals and floating rocks |
+| ![Reactor](docs/reactor.jpg) **The reactor:** the border closes in on the platform below it | ![Gate](docs/gate.jpg) **The gates:** sealed, with a golden gun above each one |
+
+- 16 spawn pads on the outer ring, so everyone starts apart
+- Four gatehouses with a sniper floor and a lookout on top. Climb the ladders inside the arches
+- A raised walkway with ramps, and a lava moat with eight bridges around the center
+- 30 chests, refilled with guns before every match
+- The arena is repaired before every match, and players cannot break it
+
+It is built a little at a time during the last five minutes of the countdown. It takes about 10 seconds the first time.
+Use a render distance of 12 or more to see all of it. Lower is fine on phones.
 
 ## Commands
 
@@ -69,8 +91,8 @@ You need cheats turned on, or operator rights on a server.
 | `/gundrops deathmatch start` | Starts a match now, even on your own |
 | `/gundrops deathmatch in <seconds>` | Starts the next match after that many seconds |
 | `/gundrops deathmatch stop` | Ends the match and sends everyone back |
-| `/gundrops deathmatch setarena` | Makes the place you are standing the middle of the arena |
-| `/gundrops deathmatch cleararena` | Goes back to a random area for each match |
+| `/gundrops deathmatch setarena` | Holds matches on normal land where you are standing, instead of in the custom arena |
+| `/gundrops deathmatch cleararena` | Goes back to the custom arena |
 | `/give @s pointblank:ammocreative 64` | Gives you more Creative Ammo (a Point Blank item) |
 
 ## Settings
@@ -89,12 +111,15 @@ The settings are in `config/gundrops.json`, which is created the first time you 
 | `deathmatch.enabled` | `true` | Turns the automatic matches on or off |
 | `deathmatch.minutesUntilStart` | `30` | Minutes of play before each match |
 | `deathmatch.minPlayers` | `2` | Players needed before a match starts by itself |
-| `deathmatch.arenaSize` | `200` | Width of the arena in blocks |
+| `deathmatch.customArena` | `true` | `false` holds matches on normal land in the Overworld |
+| `deathmatch.protectArena` | `true` | `false` lets players break and place blocks in the custom arena |
+| `deathmatch.arenaSize` | `200` | Width on normal land. The custom arena is always 200 blocks wide |
 | `deathmatch.shrinkMinutes` | `8` | How long the border takes to close in |
 | `deathmatch.dropItemsWhenEliminated` | `false` | `true` makes players drop their items when they lose |
 
 ## Something isn't working
 
+- **Matches are not in the custom arena:** run `/gundrops deathmatch cleararena`, and check that `customArena` is `true`.
 - **The game closes at startup and mentions GeckoLib:** your GeckoLib is too old. Version 5.5.1 does not work.
 - **Normal items still drop:** check that you are using the Fabric 26.1.2 version of Point Blank, then run
   `/gundrops reload`. It should not say 0 guns.
@@ -108,8 +133,8 @@ If it still fails, open an issue and attach `logs/latest.log` from your Minecraf
 
 ## For developers
 
-GitHub builds the mod after every change and plays through its main features on a real Minecraft server, with and without
-Point Blank. To build it yourself, install a Java 25 JDK and run `gradlew.bat assemble` on Windows or
+GitHub builds the mod after every change, tests it on a real Minecraft server with and without Point Blank, then opens the
+real game, plays a match in the arena and takes pictures of it (the **arena-screenshots** artifact). To build it yourself, install a Java 25 JDK and run `gradlew.bat assemble` on Windows or
 `./gradlew assemble` on macOS and Linux. The jar appears in `build/libs`.
 
 On Windows, `build-and-test.bat` also opens a test copy of the game with Point Blank already loaded.

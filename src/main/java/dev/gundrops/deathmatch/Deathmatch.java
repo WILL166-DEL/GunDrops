@@ -34,6 +34,8 @@ import net.minecraft.world.level.gamerules.GameRules;
 
 import dev.gundrops.GunDrops;
 import dev.gundrops.config.GunDropsConfig;
+import dev.gundrops.deathmatch.arena.ArenaBlueprint;
+import dev.gundrops.deathmatch.arena.ArenaBuilder;
 
 /**
  * After a set play time, everyone online is teleported into an arena closed off by the world border. The border shrinks
@@ -55,6 +57,7 @@ public final class Deathmatch {
 	private static Phase phase = Phase.COUNTDOWN;
 	private static int phaseTicks;
 	private static boolean waitingAnnounced;
+	private static boolean startRequested;
 
 	// Only used while a match is running.
 	private static GunDropsConfig.Deathmatch settings;
@@ -72,6 +75,7 @@ public final class Deathmatch {
 			if (isRunning()) finish(server);
 			state.save(server);
 			bar.removeAllPlayers();
+			ArenaBuilder.reset();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Deathmatch::tick);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(server, handler.player));
@@ -109,6 +113,8 @@ public final class Deathmatch {
 		phase = Phase.COUNTDOWN;
 		phaseTicks = 0;
 		waitingAnnounced = false;
+		startRequested = false;
+		ArenaBuilder.reset();
 		alive.clear();
 		state = DeathmatchState.load(server);
 		bar = new ServerBossEvent(UUID.randomUUID(), Component.literal("Deathmatch"),
@@ -140,6 +146,11 @@ public final class Deathmatch {
 		GunDropsConfig.Deathmatch config = GunDropsConfig.get().deathmatch;
 		int online = server.getPlayerList().getPlayerCount();
 
+		if (startRequested && online > 0) {
+			launchWhenReady(server, config);
+			return;
+		}
+
 		if (!config.enabled || online == 0) {
 			bar.setVisible(false);
 			return;
@@ -153,7 +164,7 @@ public final class Deathmatch {
 
 		if (seconds == 0) {
 			if (online >= config.minPlayers) {
-				start(server);
+				launchWhenReady(server, config);
 				return;
 			}
 
@@ -171,6 +182,9 @@ public final class Deathmatch {
 
 		bar.setVisible(seconds <= BAR_SECONDS);
 
+		// Get the arena ready well before it is needed.
+		if (seconds <= BAR_SECONDS && ArenaFinder.usesCustomArena(server, config)) ArenaBuilder.work(server);
+
 		if (seconds == before) return;
 
 		bar.setName(Component.literal("Deathmatch in " + formatTime(seconds)));
@@ -179,6 +193,17 @@ public final class Deathmatch {
 		if (ANNOUNCE_AT.contains(seconds)) {
 			broadcast(server, Component.literal("Deathmatch in " + formatTime(seconds) + "!").withStyle(ChatFormatting.GOLD));
 		}
+	}
+
+	private static void launchWhenReady(MinecraftServer server, GunDropsConfig.Deathmatch config) {
+		if (ArenaFinder.usesCustomArena(server, config) && !ArenaBuilder.work(server)) {
+			bar.setVisible(true);
+			bar.setProgress(ArenaBuilder.percent() / 100.0F);
+			bar.setName(Component.literal("Preparing the arena... " + ArenaBuilder.percent() + "%"));
+			return;
+		}
+
+		launch(server);
 	}
 
 	private static void tickGrace(MinecraftServer server) {
@@ -194,7 +219,7 @@ public final class Deathmatch {
 
 		setPhase(Phase.FIGHT);
 		title(server, "FIGHT!", "Last one alive wins");
-		arena.level().getWorldBorder().lerpSizeBetween(settings.arenaSize, settings.finalSize, shrinkTicks(),
+		arena.level().getWorldBorder().lerpSizeBetween(arena.size(), settings.finalSize, shrinkTicks(),
 				arena.level().getGameTime());
 	}
 
@@ -205,7 +230,7 @@ public final class Deathmatch {
 
 		// Nobody leaves through a portal.
 		for (ServerPlayer player : fighters(server)) {
-			if (player.level() != arena.level()) placeInArena(player, 0, 0);
+			if (player.level() != arena.level()) placeInMiddle(player, false);
 		}
 
 		// Someone who was on the death screen when the match began would respawn outside the border and be hurt by it.
@@ -216,7 +241,7 @@ public final class Deathmatch {
 		int width = (int) Math.ceil(arena.level().getWorldBorder().getSize());
 		bar.setName(Component.literal(alive.size() + (alive.size() == 1 ? " player" : " players") + " left - border "
 				+ width + " blocks wide"));
-		bar.setProgress(Math.clamp(width / (float) settings.arenaSize, 0.0F, 1.0F));
+		bar.setProgress(Math.clamp(width / (float) arena.size(), 0.0F, 1.0F));
 
 		if (phaseTicks >= shrinkTicks() + (long) settings.overtimeSeconds * TICKS_PER_SECOND) {
 			broadcast(server, Component.literal("Time is up. The deathmatch is a draw!").withStyle(ChatFormatting.GOLD));
@@ -236,18 +261,27 @@ public final class Deathmatch {
 
 	// ---- the match ----
 
-	/** Starts a match now with everyone who is online. Returns false if one is running or nobody is online. */
+	/** Starts a match as soon as the arena is ready. Returns false if one is running or nobody is online. */
 	public static boolean start(MinecraftServer server) {
+		if (isRunning() || server.getPlayerList().getPlayerCount() == 0) return false;
+
+		startRequested = true;
+		return true;
+	}
+
+	private static void launch(MinecraftServer server) {
 		List<ServerPlayer> players = new ArrayList<>(server.getPlayerList().getPlayers());
 		players.removeIf(LivingEntity::isDeadOrDying);
 
-		if (isRunning() || players.isEmpty()) return false;
+		// Everyone is on the death screen. Try again next tick.
+		if (players.isEmpty()) return;
 
 		settings = GunDropsConfig.get().deathmatch;
 		arena = ArenaFinder.find(server, settings);
 		alive.clear();
 		kills.clear();
 		startingPlayers = players.size();
+		startRequested = false;
 		state.playedTicks = 0;
 		waitingAnnounced = false;
 
@@ -260,19 +294,26 @@ public final class Deathmatch {
 
 		WorldBorder border = arena.level().getWorldBorder();
 		border.setCenter(arena.x(), arena.z());
-		border.setSize(settings.arenaSize);
+		border.setSize(arena.size());
 		border.setSafeZone(0);
 		border.setDamagePerBlock(1);
 		server.getGameRules().set(GameRules.PVP, true, server);
 
 		RandomSource random = arena.level().getRandom();
 		double firstAngle = random.nextDouble() * Math.PI * 2;
+		int firstPad = random.nextInt(ArenaBlueprint.SPAWN_PADS);
 
 		for (int i = 0; i < players.size(); i++) {
 			ServerPlayer player = players.get(i);
 			alive.add(player.getUUID());
-			player.setGameMode(GameType.SURVIVAL);
-			placeInArena(player, firstAngle + Math.PI * 2 * i / players.size(), settings.arenaSize * 0.35);
+			player.setGameMode(arena.custom() && settings.protectArena ? GameType.ADVENTURE : GameType.SURVIVAL);
+
+			if (arena.custom()) {
+				placeAt(player, ArenaFinder.spawnPad((firstPad + i * ArenaBlueprint.SPAWN_PADS / players.size()) % ArenaBlueprint.SPAWN_PADS));
+			} else {
+				placeAt(player, ArenaFinder.standingSpot(arena, firstAngle + Math.PI * 2 * i / players.size(), arena.size() * 0.35));
+			}
+
 			refresh(player);
 			player.getFoodData().setFoodLevel(20);
 			player.getFoodData().setSaturation(10);
@@ -283,7 +324,6 @@ public final class Deathmatch {
 		title(server, "DEATHMATCH", "Stay inside the border");
 		broadcast(server, Component.literal("Deathmatch! You have one life, and the border keeps closing in. Nobody can be hurt for the first "
 				+ settings.graceSeconds + " seconds.").withStyle(ChatFormatting.GOLD));
-		return true;
 	}
 
 	private static boolean checkForWinner(MinecraftServer server) {
@@ -334,6 +374,10 @@ public final class Deathmatch {
 			putBack(server, player);
 		}
 
+		// The next match gets a repaired arena with full chests.
+		if (arena.custom()) ArenaBuilder.removeLooseEntities(arena.level());
+		ArenaBuilder.reset();
+
 		state.playedTicks = 0;
 		state.save(server);
 		bar.setVisible(false);
@@ -357,7 +401,7 @@ public final class Deathmatch {
 		remember(player);
 		state.save(server);
 		player.setGameMode(GameType.SPECTATOR);
-		placeInArena(player, 0, 0);
+		placeInMiddle(player, true);
 		player.sendSystemMessage(Component.literal("A deathmatch is running. You can watch until it ends."));
 	}
 
@@ -457,8 +501,13 @@ public final class Deathmatch {
 		return server.getPlayerList().getPlayers().stream().filter(player -> alive.contains(player.getUUID())).toList();
 	}
 
-	private static void placeInArena(ServerPlayer player, double angle, double radius) {
-		BlockPos spot = ArenaFinder.standingSpot(arena, angle, radius);
+	private static void placeInMiddle(ServerPlayer player, boolean watching) {
+		// In the custom arena, fighters stand on the dais and spectators hover above it.
+		placeAt(player, arena.custom() ? new BlockPos(0, ArenaBuilder.FLOOR_Y + (watching ? 12 : 4), 0) : ArenaFinder.standingSpot(arena, 0, 0));
+	}
+
+	/** Puts the player on this block, facing the center. */
+	private static void placeAt(ServerPlayer player, BlockPos spot) {
 		double x = spot.getX() + 0.5;
 		double z = spot.getZ() + 0.5;
 		float yaw = (float) Math.toDegrees(Math.atan2(-(arena.x() - x), arena.z() - z));
