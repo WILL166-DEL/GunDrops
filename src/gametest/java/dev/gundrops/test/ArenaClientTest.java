@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import dev.gundrops.GunDrops;
+import dev.gundrops.compat.PointBlank;
 import dev.gundrops.config.GunDropsConfig;
 import dev.gundrops.deathmatch.Deathmatch;
 import dev.gundrops.deathmatch.arena.ArenaBlueprint;
@@ -90,6 +92,7 @@ public final class ArenaClientTest implements FabricClientGameTest {
 		int wrong = 0;
 		int chests = 0;
 		int filled = 0;
+		int guns = 0;
 
 		for (int x = -ArenaBlueprint.RADIUS; x <= ArenaBlueprint.RADIUS; x++) {
 			for (int z = -ArenaBlueprint.RADIUS; z <= ArenaBlueprint.RADIUS; z++) {
@@ -105,14 +108,20 @@ public final class ArenaClientTest implements FabricClientGameTest {
 						chests++;
 						chest.unpackLootTable(null);
 						if (!chest.isEmpty()) filled++;
+
+						for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+							if (PointBlank.isGun(chest.getItem(slot).getItem())) guns++;
+						}
 					}
 				}
 			}
 		}
 
-		GunDrops.LOGGER.info("TEST: arena has {} wrong blocks, {} of {} chests filled", wrong, filled, chests);
+		GunDrops.LOGGER.info("TEST: arena has {} wrong blocks, {} of {} chests filled, {} guns in them", wrong, filled, chests, guns);
 		check(wrong < 50, wrong + " blocks of the arena are wrong");
 		check(chests == 30 && filled == chests, filled + " of " + chests + " chests have loot, expected 30");
+
+		if (FabricLoader.getInstance().isModLoaded("pointblank")) check(guns >= 60, "Only " + guns + " guns in the chests");
 	}
 
 	private static void playMatch(ClientGameTestContext context, TestSingleplayerContext world) {
