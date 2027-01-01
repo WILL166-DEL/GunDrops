@@ -16,6 +16,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -46,6 +49,8 @@ public final class ArenaBuilder {
 	private static int changed;
 	private static boolean ready;
 	private static final List<BlockPos> chests = new ArrayList<>();
+	/** Bars, walls and stairs, which change shape to fit their neighbours once everything is in place. */
+	private static final List<BlockPos> joined = new ArrayList<>();
 
 	private ArenaBuilder() {
 	}
@@ -66,6 +71,7 @@ public final class ArenaBuilder {
 		changed = 0;
 		ready = false;
 		chests.clear();
+		joined.clear();
 	}
 
 	/** From 0 to 100. */
@@ -97,6 +103,12 @@ public final class ArenaBuilder {
 			if (System.nanoTime() > deadline) return false;
 		}
 
+		for (BlockPos pos : joined) {
+			BlockState state = level.getBlockState(pos);
+			BlockState fitted = Block.updateFromNeighbourShapes(state, level, pos);
+			if (fitted != state && !fitted.isAir()) level.setBlock(pos, fitted, FLAGS);
+		}
+
 		removeLooseEntities(level);
 		for (BlockPos pos : chests) fillChest(level, pos);
 
@@ -125,15 +137,25 @@ public final class ArenaBuilder {
 
 					pos.set(x, FLOOR_Y + y, z);
 
-					if (chunk.getBlockState(pos) != wanted) {
+					if (!matches(chunk.getBlockState(pos), wanted)) {
 						level.setBlock(pos, wanted, FLAGS);
 						changed++;
 					}
 
 					if (wanted.is(Blocks.CHEST)) chests.add(pos.immutable());
+					if (joins(wanted)) joined.add(pos.immutable());
 				}
 			}
 		}
+	}
+
+	private static boolean joins(BlockState state) {
+		return state.getBlock() instanceof IronBarsBlock || state.getBlock() instanceof WallBlock || state.getBlock() instanceof StairBlock;
+	}
+
+	/** True if the block in the world is the one from the design, whatever shape it took to join its neighbours. */
+	public static boolean matches(BlockState actual, BlockState wanted) {
+		return actual == wanted || joins(wanted) && actual.is(wanted.getBlock());
 	}
 
 	private static void fillChest(ServerLevel level, BlockPos pos) {

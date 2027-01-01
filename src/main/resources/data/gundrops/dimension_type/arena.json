@@ -1,5 +1,5 @@
 {
-	"ambient_light": 0.35,
+	"ambient_light": 0.5,
 	"attributes": {
 		"minecraft:audio/background_music": {
 			"default": {
@@ -15,14 +15,17 @@
 			"explodes": false
 		},
 		"minecraft:gameplay/respawn_anchor_works": false,
-		"minecraft:visual/ambient_light_color": "#5a5270",
-		"minecraft:visual/fog_color": "#1d1230",
-		"minecraft:visual/sky_color": "#000000",
+		"minecraft:visual/ambient_light_color": "#8d84ad",
+		"minecraft:visual/fog_color": "#6a2f86",
+		"minecraft:visual/sky_color": "#2b1458",
 		"minecraft:visual/sky_light_color": "#ac60cd",
-		"minecraft:visual/sky_light_factor": 0.0
+		"minecraft:visual/sky_light_factor": 0.0,
+		"minecraft:visual/cloud_color": "#00ffffff",
+		"minecraft:visual/star_brightness": 1.0,
+		"minecraft:visual/sun_angle": 180.0,
+		"minecraft:visual/moon_angle": 35.0
 	},
 	"coordinate_scale": 1.0,
-	"default_clock": "minecraft:the_end",
 	"has_ceiling": false,
 	"has_ender_dragon_fight": false,
 	"has_fixed_time": true,
@@ -33,6 +36,5 @@
 	"min_y": 0,
 	"monster_spawn_block_light_limit": 0,
 	"monster_spawn_light_level": 0,
-	"skybox": "end",
-	"timelines": "#minecraft:in_end"
+	"skybox": "overworld"
 }

@@ -6,6 +6,6 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": ["dev.gundrops.test.GunDropsGameTest", "dev.gundrops.test.DeathmatchGameTest"],
-		"fabric-client-gametest": ["dev.gundrops.test.ArenaScreenshots"]
+		"fabric-client-gametest": ["dev.gundrops.test.ArenaClientTest"]
 	}
 }
